@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مشاهد متعدد</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080810;
+  --surface: #10101c;
+  --surface2: #16162a;
+  --border: #1e1e35;
+  --accent: #ff0044;
+  --accent2: #ff6600;
+  --green: #00cc66;
+  --text: #f0f0f5;
+  --muted: #555570;
+  --glow: 0 0 24px rgba(255,0,68,0.35);
+  --news-bg: #0c0c1a;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Cairo', sans-serif;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body::before {
+  content:'';
+  position:fixed; inset:0;
+  background:
+    radial-gradient(ellipse at 15% 10%, rgba(255,0,68,0.06) 0%, transparent 45%),
+    radial-gradient(ellipse at 85% 90%, rgba(255,102,0,0.05) 0%, transparent 45%);
+  pointer-events:none; z-index:0;
+}
+
+/* ===== HEADER ===== */
+header {
+  position:relative; z-index:20;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(8,8,16,0.95);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.logo {
+  display:flex; align-items:center; gap:8px;
+  font-size:1.2rem; font-weight:900;
+  white-space: nowrap;
+}
+.logo-icon {
+  width:32px; height:32px;
+  background: var(--accent);
+  border-radius:7px;
+  display:flex; align-items:center; justify-content:center;
+  box-shadow: var(--glow);
+  flex-shrink:0;
+}
+.logo-icon svg { fill:white; }
+
+.input-row {
+  display:flex; gap:8px;
+  flex:1; min-width:240px;
+}
+input[type="text"] {
+  flex:1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius:8px;
+  padding: 9px 14px;
+  color: var(--text);
+  font-family:'Cairo',sans-serif;
+  font-size:0.88rem;
+  outline:none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  direction:ltr;
+}
+input[type="text"]:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(255,0,68,0.12);
+}
+input::placeholder { color: var(--muted); }
+
+.btn {
+  padding: 9px 18px;
+  border:none; border-radius:8px;
+  cursor:pointer;
+  font-family:'Cairo',sans-serif;
+  font-weight:700; font-size:0.88rem;
+  transition: all 0.18s;
+  white-space:nowrap;
+}
+.btn-primary { background:var(--accent); color:white; box-shadow:var(--glow); }
+.btn-primary:hover { background:#ff2255; transform:translateY(-1px); box-shadow:0 0 32px rgba(255,0,68,0.55); }
+.btn-secondary { background:var(--surface); color:var(--text); border:1px solid var(--border); }
+.btn-secondary:hover { border-color:var(--accent); color:var(--accent); }
+.btn-mute { background:var(--surface2); color:var(--text); border:1px solid var(--border); }
+.btn-mute.muted { background:rgba(255,0,68,0.15); border-color:var(--accent); color:var(--accent); }
+.btn-mute:hover { border-color:#ffaa00; color:#ffaa00; }
+
+.controls {
+  display:flex; gap:6px; align-items:center;
+  flex-wrap: wrap;
+}
+.layout-btn {
+  padding:7px 11px;
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:6px; color:var(--muted);
+  cursor:pointer; font-size:0.72rem;
+  transition:all 0.18s;
+  font-family:'Cairo',sans-serif;
+}
+.layout-btn:hover, .layout-btn.active { border-color:var(--accent); color:var(--accent); }
+.count-badge {
+  background:var(--accent); color:white;
+  border-radius:20px; padding:3px 11px;
+  font-size:0.78rem; font-weight:700;
+  min-width:28px; text-align:center;
+}
+
+/* ===== NEWS TICKER ===== */
+.news-bar {
+  position:relative; z-index:15;
+  background: var(--news-bg);
+  border-bottom: 2px solid var(--accent);
+  display:flex; align-items:stretch;
+  min-height: 38px;
+  overflow:hidden;
+}
+.news-label {
+  background: var(--accent);
+  color: white;
+  padding: 0 14px;
+  font-weight:900; font-size:0.78rem;
+  display:flex; align-items:center; gap:5px;
+  flex-shrink:0; white-space:nowrap;
+  letter-spacing:0.5px;
+}
+.news-label .dot {
+  width:7px; height:7px;
+  background:white; border-radius:50%;
+  animation: blink 1s infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+.news-scroll-wrapper {
+  flex:1; overflow:hidden;
+  display:flex; align-items:center;
+  position:relative;
+}
+.news-scroll-track {
+  display:flex; gap:0;
+  white-space:nowrap;
+  animation: scrollNews 60s linear infinite;
+  will-change: transform;
+}
+.news-scroll-track:hover { animation-play-state: paused; }
+@keyframes scrollNews {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.news-item {
+  display:inline-flex; align-items:center; gap:8px;
+  padding: 0 28px;
+  font-size:0.82rem; font-weight:600;
+  cursor:pointer;
+  transition: color 0.2s;
+  border-right: 1px solid var(--border);
+  color: var(--text);
+}
+.news-item:hover { color: #ffcc00; }
+.news-item .news-src {
+  font-size:0.68rem; font-weight:700;
+  padding:2px 7px; border-radius:4px;
+  flex-shrink:0;
+}
+.news-item .news-src.ar { background:rgba(0,204,102,0.15); color:var(--green); border:1px solid rgba(0,204,102,0.3); }
+.news-item .news-src.en { background:rgba(255,102,0,0.15); color:var(--accent2); border:1px solid rgba(255,102,0,0.3); }
+.news-refresh-btn {
+  background:none; border:none;
+  padding:0 12px;
+  color:var(--muted); cursor:pointer;
+  font-size:0.9rem; flex-shrink:0;
+  transition: color 0.2s;
+}
+.news-refresh-btn:hover { color:var(--accent); }
+.news-loading {
+  padding: 0 20px;
+  color:var(--muted); font-size:0.8rem;
+  display:flex; align-items:center; gap:8px;
+}
+.spinner {
+  width:14px; height:14px;
+  border:2px solid var(--border);
+  border-top-color:var(--accent);
+  border-radius:50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* ===== MAIN LAYOUT ===== */
+.main-area {
+  position:relative; z-index:1;
+  flex:1; padding:14px;
+}
+
+/* Empty state */
+.empty-state {
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  min-height: 60vh;
+  gap:14px; text-align:center; padding:40px;
+}
+.empty-icon {
+  width:72px; height:72px;
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:14px;
+  display:flex; align-items:center; justify-content:center;
+  margin-bottom:6px;
+}
+.empty-icon svg { opacity:0.25; }
+.empty-state h2 { font-size:1.4rem; font-weight:900; opacity:0.6; }
+.empty-state p { color:var(--muted); max-width:340px; line-height:1.7; }
+
+/* Grid */
+.grid-container {
+  display:grid; gap:12px;
+  animation: fadeIn 0.25s ease;
+}
+@keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+.grid-1  { grid-template-columns: 1fr; }
+.grid-2  { grid-template-columns: 1fr 1fr; }
+.grid-3  { grid-template-columns: 1fr 1fr 1fr; }
+.grid-auto { grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); }
+
+/* Video card */
+.video-card {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:11px; overflow:hidden;
+  position:relative;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+  cursor: grab;
+}
+.video-card:active { cursor: grabbing; }
+.video-card.dragging {
+  opacity:0.45; transform:scale(0.97);
+  border-color: var(--accent);
+  box-shadow: var(--glow);
+  z-index:100;
+}
+.video-card.drag-over {
+  border-color: #ffaa00;
+  box-shadow: 0 0 0 2px #ffaa00;
+}
+.video-card:hover { border-color:rgba(255,0,68,0.35); box-shadow:0 4px 18px rgba(0,0,0,0.4); }
+
+.video-header {
+  display:flex; align-items:center;
+  padding: 9px 12px;
+  background:rgba(0,0,0,0.35);
+  border-bottom:1px solid var(--border);
+  gap:8px;
+}
+.drag-handle {
+  color:var(--muted); font-size:1rem;
+  cursor:grab; flex-shrink:0;
+  padding:0 3px;
+  user-select:none;
+  line-height:1;
+}
+.drag-handle:active { cursor:grabbing; }
+.video-num {
+  width:22px; height:22px;
+  background:var(--accent); border-radius:5px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:0.68rem; font-weight:900; color:white;
+  flex-shrink:0;
+}
+.video-url {
+  color:var(--muted); font-size:0.72rem;
+  flex:1; overflow:hidden; text-overflow:ellipsis;
+  white-space:nowrap; direction:ltr; text-align:left;
+}
+.vid-mute-btn {
+  width:26px; height:26px;
+  background:rgba(255,255,255,0.05); border:1px solid var(--border);
+  border-radius:5px; color:var(--muted);
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  font-size:0.8rem; transition:all 0.18s; flex-shrink:0;
+}
+.vid-mute-btn.muted { background:rgba(255,0,68,0.12); border-color:var(--accent); color:var(--accent); }
+.vid-mute-btn:hover { border-color:#ffaa00; color:#ffaa00; }
+.close-btn {
+  width:26px; height:26px;
+  background:rgba(255,0,68,0.08); border:1px solid rgba(255,0,68,0.18);
+  border-radius:5px; color:var(--accent);
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  font-size:0.9rem; transition:all 0.18s; flex-shrink:0;
+}
+.close-btn:hover { background:var(--accent); color:white; }
+
+.video-wrapper {
+  position:relative; padding-bottom:56.25%; height:0; overflow:hidden;
+}
+.video-wrapper iframe {
+  position:absolute; top:0; left:0;
+  width:100%; height:100%; border:none;
+}
+
+/* Mute overlay */
+.mute-overlay {
+  position:absolute; top:0;left:0;right:0;bottom:0;
+  background:rgba(255,0,68,0.07);
+  display:none; align-items:center; justify-content:center;
+  pointer-events:none; z-index:5;
+  font-size:2.5rem;
+}
+.mute-overlay.show { display:flex; }
+
+/* Toast */
+.toast {
+  position:fixed; bottom:22px; left:50%;
+  transform:translateX(-50%) translateY(80px);
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:8px; padding:11px 22px;
+  font-size:0.83rem; font-weight:600;
+  z-index:1000; transition:transform 0.25s ease;
+  box-shadow:0 4px 18px rgba(0,0,0,0.5);
+  pointer-events:none;
+}
+.toast.show { transform:translateX(-50%) translateY(0); }
+.toast.error { border-color:var(--accent); color:var(--accent); }
+.toast.success { border-color:var(--green); color:var(--green); }
+
+/* News modal */
+.news-modal-backdrop {
+  position:fixed; inset:0;
+  background:rgba(0,0,0,0.75);
+  z-index:500; display:none;
+  align-items:center; justify-content:center;
+  padding:20px;
+}
+.news-modal-backdrop.open { display:flex; }
+.news-modal {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:14px; max-width:680px; width:100%;
+  max-height:80vh; overflow-y:auto;
+  padding:24px;
+}
+.news-modal h3 { font-size:1.1rem; font-weight:900; margin-bottom:16px; color:var(--accent); }
+.news-modal p { line-height:1.8; color:var(--text); font-size:0.92rem; }
+.news-modal .close-modal {
+  float:left; background:none; border:none;
+  color:var(--muted); cursor:pointer; font-size:1.3rem;
+  transition:color 0.2s;
+}
+.news-modal .close-modal:hover { color:var(--accent); }
+
+@media(max-width:640px) {
+  .grid-2,.grid-3,.grid-auto { grid-template-columns:1fr; }
+  header { padding:10px; }
+  .controls { gap:4px; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" width="18" height="18"><path d="M10 15l5.19-3L10 9v6m11.56-7.83c.13.47.22 1.1.28 1.9.07.8.1 1.49.1 2.09L22 12c0 2.19-.16 3.8-.44 4.83-.25.9-.83 1.48-1.73 1.73-.47.13-1.33.22-2.65.28-1.3.07-2.49.1-3.59.1L12 19c-4.19 0-6.8-.16-7.83-.44-.9-.25-1.48-.83-1.73-1.73-.13-.47-.22-1.1-.28-1.9-.07-.8-.1-1.49-.1-2.09L2 12c0-2.19.16-3.8.44-4.83.25-.9.83-1.48 1.73-1.73.47-.13 1.33-.22 2.65-.28 1.3-.07 2.49-.1 3.59-.1L12 5c4.19 0 6.8.16 7.83.44.9.25 1.48.83 1.73 1.73z"/></svg>
+    </div>
+    مشاهد متعدد
+  </div>
+
+  <div class="input-row">
+    <input type="text" id="urlInput" placeholder="الصق رابط يوتيوب هنا..." />
+    <button class="btn btn-primary" onclick="addVideo()">إضافة ▶</button>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-mute" id="muteAllBtn" onclick="toggleMuteAll()">🔇 كتم الكل</button>
+    <button class="layout-btn active" id="btn-auto" onclick="setLayout('auto')">تلقائي</button>
+    <button class="layout-btn" id="btn-1" onclick="setLayout('1')">١</button>
+    <button class="layout-btn" id="btn-2" onclick="setLayout('2')">٢×٢</button>
+    <button class="layout-btn" id="btn-3" onclick="setLayout('3')">٣ أعمدة</button>
+    <button class="btn btn-secondary" onclick="clearAll()">مسح الكل</button>
+    <span class="count-badge" id="countBadge">0</span>
+  </div>
+</header>
+
+<!-- NEWS TICKER -->
+<div class="news-bar">
+  <div class="news-label">
+    <div class="dot"></div>
+    عاجل
+  </div>
+  <div class="news-scroll-wrapper" id="newsWrapper">
+    <div class="news-loading" id="newsLoading">
+      <div class="spinner"></div>
+      جاري تحميل الأخبار...
+    </div>
+    <div class="news-scroll-track" id="newsTrack" style="display:none"></div>
+  </div>
+  <button class="news-refresh-btn" onclick="loadNews()" title="تحديث الأخبار">↻</button>
+</div>
+
+<!-- MAIN -->
+<div class="main-area">
+  <div id="emptyState" class="empty-state">
+    <div class="empty-icon">
+      <svg viewBox="0 0 24 24" width="38" height="38" fill="#ff0044"><path d="M10 15l5.19-3L10 9v6m11.56-7.83c.13.47.22 1.1.28 1.9.07.8.1 1.49.1 2.09L22 12c0 2.19-.16 3.8-.44 4.83-.25.9-.83 1.48-1.73 1.73-.47.13-1.33.22-2.65.28-1.3.07-2.49.1-3.59.1L12 19c-4.19 0-6.8-.16-7.83-.44-.9-.25-1.48-.83-1.73-1.73-.13-.47-.22-1.1-.28-1.9-.07-.8-.1-1.49-.1-2.09L2 12c0-2.19.16-3.8.44-4.83.25-.9.83-1.48 1.73-1.73.47-.13 1.33-.22 2.65-.28 1.3-.07 2.49-.1 3.59-.1L12 5c4.19 0 6.8.16 7.83.44.9.25 1.48.83 1.73 1.73z"/></svg>
+    </div>
+    <h2>لا توجد مقاطع مضافة</h2>
+    <p>الصق رابط يوتيوب في الأعلى واضغط إضافة — يمكنك إعادة ترتيب المقاطع بالسحب والإفلات</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px">
+      <code style="background:var(--surface);padding:5px 11px;border-radius:6px;font-size:0.78rem;direction:ltr;border:1px solid var(--border)">https://youtube.com/watch?v=xxx</code>
+      <code style="background:var(--surface);padding:5px 11px;border-radius:6px;font-size:0.78rem;direction:ltr;border:1px solid var(--border)">https://youtu.be/xxx</code>
+    </div>
+  </div>
+  <div id="gridContainer" class="grid-container grid-auto" style="display:none"></div>
+</div>
+
+<!-- News Modal -->
+<div class="news-modal-backdrop" id="newsModal" onclick="closeNewsModal(event)">
+  <div class="news-modal">
+    <button class="close-modal" onclick="closeNewsModal()">✕</button>
+    <h3 id="modalTitle"></h3>
+    <p id="modalBody"></p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== STATE =====
+let videos = [];
+let currentLayout = 'auto';
+let allMuted = false;
+let mutedVideos = new Set();
+let dragSrcIdx = null;
+let newsItems = [];
+let newsRefreshTimer = null;
+
+const layoutMap = { '1':'grid-1', '2':'grid-2', '3':'grid-3', 'auto':'grid-auto' };
+
+// ===== STORAGE =====
+function saveState() {
+  localStorage.setItem('yt_videos', JSON.stringify(videos));
+  localStorage.setItem('yt_layout', currentLayout);
+  localStorage.setItem('yt_muted', JSON.stringify([...mutedVideos]));
+}
+function loadState() {
+  try {
+    const sv = localStorage.getItem('yt_videos');
+    if (sv) videos = JSON.parse(sv);
+    const sl = localStorage.getItem('yt_layout');
+    if (sl) { currentLayout = sl; applyLayout(sl); }
+    const sm = localStorage.getItem('yt_muted');
+    if (sm) mutedVideos = new Set(JSON.parse(sm));
+  } catch(e){}
+}
+
+// ===== VIDEO ID =====
+function extractVideoId(url) {
+  url = url.trim();
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/,
+    /youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/,
+    /^([a-zA-Z0-9_-]{11})$/
+  ];
+  for (const p of patterns) { const m = url.match(p); if(m) return m[1]; }
+  return null;
+}
+
+// ===== ADD / REMOVE =====
+function addVideo() {
+  const input = document.getElementById('urlInput');
+  const url = input.value.trim();
+  if (!url) { showToast('الرجاء لصق رابط أولاً', 'error'); return; }
+  const id = extractVideoId(url);
+  if (!id) { showToast('رابط يوتيوب غير صحيح!', 'error'); return; }
+  if (videos.find(v => v.id === id)) { showToast('هذا المقطع مضاف بالفعل', 'error'); return; }
+  videos.push({ id, url });
+  input.value = '';
+  saveState(); render();
+  showToast('تمت إضافة المقطع ✓', 'success');
+}
+
+function removeVideo(id) {
+  videos = videos.filter(v => v.id !== id);
+  mutedVideos.delete(id);
+  saveState(); render();
+}
+
+function clearAll() {
+  if (!videos.length) return;
+  videos = []; mutedVideos.clear(); allMuted = false;
+  updateMuteAllBtn();
+  saveState(); render();
+  showToast('تم مسح جميع المقاطع', 'success');
+}
+
+// ===== MUTE =====
+function toggleMuteAll() {
+  allMuted = !allMuted;
+  if (allMuted) {
+    videos.forEach(v => mutedVideos.add(v.id));
+  } else {
+    mutedVideos.clear();
+  }
+  updateMuteAllBtn();
+  saveState(); render();
+  showToast(allMuted ? '🔇 تم كتم جميع المقاطع' : '🔊 تم إلغاء الكتم', 'success');
+}
+
+function toggleMuteOne(id) {
+  if (mutedVideos.has(id)) { mutedVideos.delete(id); }
+  else { mutedVideos.add(id); }
+  allMuted = videos.length > 0 && videos.every(v => mutedVideos.has(v.id));
+  updateMuteAllBtn();
+  saveState();
+  // update just that card's mute button without full re-render
+  const btn = document.querySelector(`[data-mute-id="${id}"]`);
+  const overlay = document.querySelector(`[data-overlay-id="${id}"]`);
+  if (btn) {
+    btn.classList.toggle('muted', mutedVideos.has(id));
+    btn.title = mutedVideos.has(id) ? 'إلغاء الكتم' : 'كتم';
+  }
+  if (overlay) overlay.classList.toggle('show', mutedVideos.has(id));
+  // reload iframe with mute param
+  const iframe = document.querySelector(`[data-iframe-id="${id}"]`);
+  if (iframe) {
+    const muted = mutedVideos.has(id) ? 1 : 0;
+    iframe.src = `https://www.youtube.com/embed/${id}?autoplay=0&rel=0&mute=${muted}`;
+  }
+}
+
+function updateMuteAllBtn() {
+  const btn = document.getElementById('muteAllBtn');
+  btn.classList.toggle('muted', allMuted);
+  btn.textContent = allMuted ? '🔊 إلغاء الكتم' : '🔇 كتم الكل';
+}
+
+// ===== LAYOUT =====
+function setLayout(l) {
+  currentLayout = l;
+  applyLayout(l);
+  saveState();
+}
+function applyLayout(l) {
+  document.querySelectorAll('.layout-btn').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById('btn-' + l);
+  if (btn) btn.classList.add('active');
+  const gc = document.getElementById('gridContainer');
+  gc.className = 'grid-container ' + (layoutMap[l] || 'grid-auto');
+}
+
+// ===== RENDER =====
+function render() {
+  const empty = document.getElementById('emptyState');
+  const gc = document.getElementById('gridContainer');
+  document.getElementById('countBadge').textContent = videos.length;
+
+  if (!videos.length) {
+    empty.style.display = 'flex';
+    gc.style.display = 'none';
+    return;
+  }
+  empty.style.display = 'none';
+  gc.style.display = 'grid';
+
+  gc.innerHTML = videos.map((v, i) => {
+    const muted = mutedVideos.has(v.id);
+    return `
+    <div class="video-card" draggable="true"
+      data-idx="${i}" data-id="${v.id}"
+      ondragstart="onDragStart(event,${i})"
+      ondragover="onDragOver(event)"
+      ondrop="onDrop(event,${i})"
+      ondragend="onDragEnd(event)"
+      ondragleave="onDragLeave(event)">
+      <div class="video-header">
+        <div class="drag-handle" title="اسحب لإعادة الترتيب">⠿</div>
+        <div class="video-num">${i+1}</div>
+        <span class="video-url">${v.url}</span>
+        <button class="vid-mute-btn ${muted?'muted':''}"
+          data-mute-id="${v.id}"
+          onclick="event.stopPropagation();toggleMuteOne('${v.id}')"
+          title="${muted?'إلغاء الكتم':'كتم'}">
+          ${muted?'🔇':'🔊'}
+        </button>
+        <button class="close-btn" onclick="removeVideo('${v.id}')" title="إزالة">✕</button>
+      </div>
+      <div class="video-wrapper">
+        <iframe
+          data-iframe-id="${v.id}"
+          src="https://www.youtube.com/embed/${v.id}?autoplay=0&rel=0&mute=${muted?1:0}"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen loading="lazy"></iframe>
+        <div class="mute-overlay ${muted?'show':''}" data-overlay-id="${v.id}">🔇</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ===== DRAG & DROP =====
+function onDragStart(e, idx) {
+  dragSrcIdx = idx;
+  e.currentTarget.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+}
+function onDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  e.currentTarget.classList.add('drag-over');
+}
+function onDragLeave(e) {
+  e.currentTarget.classList.remove('drag-over');
+}
+function onDrop(e, targetIdx) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  if (dragSrcIdx === null || dragSrcIdx === targetIdx) return;
+  const moved = videos.splice(dragSrcIdx, 1)[0];
+  videos.splice(targetIdx, 0, moved);
+  dragSrcIdx = null;
+  saveState(); render();
+}
+function onDragEnd(e) {
+  e.currentTarget.classList.remove('dragging');
+  document.querySelectorAll('.video-card').forEach(c => c.classList.remove('drag-over'));
+  dragSrcIdx = null;
+}
+
+// ===== NEWS =====
+async function loadNews() {
+  const loading = document.getElementById('newsLoading');
+  const track = document.getElementById('newsTrack');
+  loading.style.display = 'flex';
+  track.style.display = 'none';
+
+  try {
+    const response = await fetch('/api/news');
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const data = await response.json();
+    newsItems = data.items || [];
+    if (!newsItems.length) throw new Error('Empty');
+    renderNewsTicker();
+  } catch(err) {
+    console.error('News error:', err);
+    newsItems = [{ text: 'تعذر تحميل الأخبار — اضغط ↻ للمحاولة مرة أخرى', source: 'النظام', lang: 'ar' }];
+    renderNewsTicker();
+  }
+
+  loading.style.display = 'none';
+}
+
+function renderNewsTicker() {
+  const track = document.getElementById('newsTrack');
+  if (!newsItems.length) return;
+
+  // Double items for seamless loop
+  const doubled = [...newsItems, ...newsItems];
+  track.innerHTML = doubled.map(item => `
+    <span class="news-item" onclick="showNewsDetail(${JSON.stringify(item.text).replace(/'/g,"&#39;")}, ${JSON.stringify(item.source)})">
+      <span class="news-src ${item.lang==='ar'?'ar':'en'}">${item.source}</span>
+      ${item.text}
+    </span>
+  `).join('');
+
+  // Adjust animation speed based on content length
+  const totalChars = newsItems.reduce((s,i) => s + i.text.length, 0);
+  const duration = Math.max(40, Math.min(120, totalChars * 0.25));
+  track.style.animationDuration = duration + 's';
+  track.style.display = 'flex';
+
+  // Schedule next refresh in 5 minutes
+  if (newsRefreshTimer) clearTimeout(newsRefreshTimer);
+  newsRefreshTimer = setTimeout(loadNews, 5 * 60 * 1000);
+}
+
+function showNewsDetail(text, source) {
+  document.getElementById('modalTitle').textContent = source;
+  document.getElementById('modalBody').textContent = text;
+  document.getElementById('newsModal').classList.add('open');
+}
+function closeNewsModal(e) {
+  if (!e || e.target === document.getElementById('newsModal') || e.target.classList.contains('close-modal')) {
+    document.getElementById('newsModal').classList.remove('open');
+  }
+}
+
+// ===== TOAST =====
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type;
+  void t.offsetWidth;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ===== INPUT EVENTS =====
+document.getElementById('urlInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addVideo();
+});
+document.getElementById('urlInput').addEventListener('paste', e => {
+  setTimeout(() => {
+    const val = document.getElementById('urlInput').value.trim();
+    if (extractVideoId(val)) addVideo();
+  }, 50);
+});
+
+// ===== INIT =====
+loadState();
+render();
+loadNews();
+</script>
+</body>
+</html>
